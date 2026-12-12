@@ -1,0 +1,11 @@
+node_modules/
+dist/
+public/encoder/
+public/ort/
+.DS_Store
+*.log
+.env*
+.vite/
+
+# Local tooling
+.impeccable/

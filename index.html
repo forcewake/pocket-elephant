@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#fcf2df">
+  <meta name="description" content="Search fourteen invented projects with PostgreSQL and pgvector. Inspect the SQL, click the counts or try a language model running on your own GPU.">
+  <title>Pocket Elephant • Postgres in a tab</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0MCA0MCI+PHJlY3Qgd2lkdGg9IjQwIiBoZWlnaHQ9IjQwIiByeD0iOCIgZmlsbD0iIzEzNGNjOCIvPjxwYXRoIGZpbGw9IiNmZmYyZDYiIGQ9Ik05IDMyVjhoMTJjMTMgMCAxMyAxOCAwIDE4aC01djZ6bTctMTNoNGM1IDAgNS01IDAtNWgtNHoiLz48Y2lyY2xlIGZpbGw9IiNmZjZjMjIiIGN4PSIzMCIgY3k9IjMwIiByPSI0Ii8+PC9zdmc+Cg==">
+  <script type="module" src="/src/main.js"></script>
+</head>
+<body>
+  <main>
+    <div class="masthead">
+      <span class="status" id="status" role="status">Starting PostgreSQL…</span>
+      <a href="https://github.com/forcewake/pocket-elephant" rel="noreferrer" class="repo">Source on GitHub
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13 13 3M4 3h9v9"/></svg></a>
+    </div>
+    <header>
+      <div>
+        <h1>Pocket Elephant</h1>
+        <p>One browser tab, 14 fictional projects and a real PostgreSQL database. Try a search, then pull the plug.</p>
+      </div>
+      <img src="./elephant.webp" alt="A blue elephant sitting inside a laptop unplugs its network cable." width="960" height="540" fetchpriority="high">
+    </header>
+    <nav aria-label="Experiments">
+      <a href="#search" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>Search</a>
+      <a href="#reports"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18M8 16v-5m5 5V5m5 11V8"/></svg>SQL reports</a>
+      <a href="#ask"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h12a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3h-7l-6 4v-4a3 3 0 0 1-2-3V7a3 3 0 0 1 3-3Z M8 9h8m-8 4h5"/></svg>Ask Qwen</a>
+    </nav>
+    <noscript>Enable JavaScript to run PostgreSQL in this tab.</noscript>
+    <div id="fault" role="alert" hidden>PostgreSQL couldn't start. Try reloading in a recent browser. <button id="restart">Reload</button></div>
+    <section id="search" aria-label="Compare text and semantic search">
+      <form id="search-form" class="entry">
+        <input aria-label="Search projects" type="search" required maxlength="250" id="query" value="noisy CI failures" autocomplete="off" spellcheck="false">
+        <button type="submit" class="primary" data-db disabled>Search <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 10h16m-7-7 7 7-7 7"/></svg></button>
+      </form>
+      <div class="samples" id="samples"><span>Try</span>
+        <button>noisy CI failures</button><button>already paid a supplier</button><button>meeting notes</button>
+      </div>
+      <div class="split">
+        <section>
+          <h2>By keyword</h2>
+          <p>Postgres looks for all the words, allowing for word endings.</p>
+          <div class="results" id="words" aria-live="polite">Starting the database…</div>
+        </section>
+        <section>
+          <h2>By meaning</h2>
+          <p>MiniLM turns your query into a vector. pgvector finds its three closest neighbours.</p>
+          <div class="results" id="vectors" aria-live="polite">Waiting for the database…</div>
+        </section>
+      </div>
+      <details><summary>Inspect both queries</summary>
+        <p>The keyword query receives your words as <code>$1</code>. The vector query receives 384 numbers. Its scores are cosine similarities, not probabilities.</p>
+        <pre id="search-sql"></pre>
+      </details>
+      <details><summary>Try it offline</summary>
+        <p>Wait for the first three semantic results. In DevTools, switch Network to Offline and try another query. Keep this page open. A reload needs the static site again.</p>
+        <p>PostgreSQL and the encoder run in a worker. The encoder files are about 24 MB plus the WebAssembly runtime. Only Ask Qwen needs a GPU.</p>
+      </details>
+    </section>
+    <section id="reports" aria-labelledby="report-title" hidden>
+      <h2 id="report-title">Which projects need review?</h2>
+      <p>Two of the 14 projects have been retired. Both still have a review flag. Check what happens when we count just the active projects.</p>
+      <div id="choices" class="choices">
+        <button data-report="overview" aria-pressed="true">Both counts</button>
+        <button data-report="active" aria-pressed="false">Active by category</button>
+        <button data-report="review" aria-pressed="false">Review queue</button>
+      </div>
+    </section>
+    <section id="ask" aria-labelledby="ask-title" hidden>
+      <h2 id="ask-title">Let Qwen pick the report</h2>
+      <p>Qwen 2.5 (0.5B) runs here on WebGPU. It chooses from the three reports, and PostgreSQL does the counting. Check the choice before trusting the answer.</p>
+      <form id="ask-form">
+        <textarea id="question" aria-label="Ask about active projects or review flags" required maxlength="300" rows="3" autocomplete="off">How many active projects are there and how many need review per category?</textarea>
+        <div class="samples" id="questions"><span>Try</span><button type="button">Which projects need review?</button><button type="button">How many active projects are there in each category?</button></div>
+        <div class="run"><button class="primary" type="submit" data-db disabled id="ask-button">Load Qwen &amp; ask</button>
+          <small>First run downloads about 300 MB from public model hosts. Your question stays in this tab.</small></div>
+      </form>
+      <progress id="progress" max="1" value="0" hidden></progress>
+      <p id="feedback" role="status"></p>
+      <a href="#reports">Choose a report yourself</a>
+    </section>
+    <section id="answer" aria-live="polite" hidden>
+      <h3 id="answer-title"></h3>
+      <div id="output"></div>
+      <div id="records" hidden></div>
+      <details><summary>See the SQL</summary><pre id="report-sql"></pre></details>
+    </section>
+    <footer><span>PGlite · pgvector · MiniLM · WebLLM</span><a href="https://github.com/forcewake/pocket-elephant/blob/main/src/data.js" rel="noreferrer">Read the sample data</a></footer>
+  </main>
+</body>
+</html>
